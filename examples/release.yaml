@@ -1,0 +1,18 @@
+application: payment-gateway
+version: 1.4.2
+image_repository: ghcr.io/trycalling/payment-gateway
+image_tag: 1.4.2
+change_request: CHG-2026-0425
+git_commit: a1b2c3d4
+risk_level: medium
+promotion_strategy: rolling
+release_notes: |
+  - Added reconciliation timeout fixes
+  - Improved webhook retry handling
+  - Updated dashboard error messages
+rollback_version: 1.4.1
+created_by: sroytry
+target_environments:
+  - sit
+  - uat
+  - prod

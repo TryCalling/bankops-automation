@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bankops-release-api
+  namespace: bankops-release
+spec:
+  rules:
+    - host: bankops-release.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bankops-release-api
+                port:
+                  number: 80

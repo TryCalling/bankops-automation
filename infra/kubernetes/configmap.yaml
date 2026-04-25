@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bankops-release-config
+  namespace: bankops-release
+data:
+  APP_NAME: BankOps Release Control Platform
+  APP_ENV: kubernetes
+  APP_PORT: "8000"
+  STORAGE_ROOT: /app/generated
+  RELEASE_OUTPUT_DIR: /app/generated/releases
+  GITOPS_REPO_URL: https://github.com/TryCalling/bankops-release-control-platform
+  DEFAULT_TARGET_ENVIRONMENTS: sit,uat,prod
+  ENABLE_METRICS: "true"

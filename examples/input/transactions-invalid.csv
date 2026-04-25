@@ -1,4 +1,0 @@
-transaction_id,account_no,amount,currency,transaction_date,status
-TXN-2001,000111225,-10.00,USD,2026-04-25,SUCCESS
-TXN-2002,000111226,200.00,US,2026-04-25,UNKNOWN
-

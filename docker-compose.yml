@@ -1,0 +1,36 @@
+services:
+  api:
+    build: .
+    container_name: bankops-release-api
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://bankops:bankops@postgres:5432/bankops_release
+      APP_ENV: docker
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./generated:/app/generated
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: bankops-release-postgres
+    environment:
+      POSTGRES_DB: bankops_release
+      POSTGRES_USER: bankops
+      POSTGRES_PASSWORD: bankops
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bankops -d bankops_release"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - bankops-release-postgres:/var/lib/postgresql/data
+
+volumes:
+  bankops-release-postgres:

@@ -1,211 +1,173 @@
-# bankops-automation
+# bankops-release-control-platform
 
-Production-oriented Python automation package for transaction file validation, processing, archiving, and Telegram alerts.
+Production-style DevOps release control platform for banking-style `SIT -> UAT -> PROD` promotion workflows.
 
-## Why This Repository Exists
+## Why this project exists
 
-This project is designed to match real automation-engineering work that often appears in banking and operations teams:
+This repository is built to match the kind of work that appears in platform engineering, release management, and junior DevOps roles:
 
-- validate inbound transaction files
-- prevent duplicate processing with checksum state tracking
-- archive successful files and quarantine rejected ones
-- generate machine-readable processing manifests
-- send operational alerts to Telegram
-- run safely from a CLI, CI pipeline, cron job, or container
+- release creation and change tracking
+- environment approval gates
+- promotion across SIT, UAT, and PROD
+- GitOps manifest generation for Kubernetes and Argo CD
+- rollback plan generation
+- audit trails for operational visibility
+- API and CLI automation for repeatable workflows
 
-## Features
+## Core features
 
-- installable Python package with `pyproject.toml`
-- `src/` layout based on modern Python packaging guidance
-- Typer-based CLI
-- Pydantic settings and data validation
-- SQLite state store for idempotency
-- HTTPX client for Telegram integrations
-- Tenacity retry policy for alert delivery
-- JSON logging for automation-friendly observability
-- pytest test suite
-- Ruff and mypy configuration
-- GitHub Actions CI
-- Docker image for containerized execution
+- FastAPI admin API for release creation, approval, promotion, and audit history
+- Typer CLI for local automation and scripting
+- SQLAlchemy persistence layer with releases, stage records, and audit events
+- Alembic migration scaffold
+- Argo CD application manifest generation
+- Rollback plan generation per environment
+- Docker and Docker Compose setup for local service runs
+- Kubernetes deployment manifests
+- Optional Telegram notifications for release milestones
+- CI pipeline for lint, type checks, tests, and Docker smoke build
 
-## Package Layout
-
-```text
-.
-|-- .env.example
-|-- .github/workflows/ci.yml
-|-- Dockerfile
-|-- Makefile
-|-- pyproject.toml
-|-- src/bankops_automation
-|   |-- cli.py
-|   |-- config.py
-|   |-- logging_config.py
-|   |-- models.py
-|   |-- services
-|   |   |-- notifier.py
-|   |   |-- processor.py
-|   |   `-- state.py
-|   `-- utils/hash.py
-|-- tests
-`-- examples
-```
-
-## Example Use Cases
-
-- process branch transaction CSV files
-- validate file structure before database loading
-- generate manifest files for audit and troubleshooting
-- notify support teams about success or rejection events
-- run repeatable automation jobs from scheduling tools
-
-## Quick Start
-
-### Install locally
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
-
-### Show configuration
-
-```bash
-bankops-automation show-config
-```
-
-### Validate a file
-
-```bash
-bankops-automation validate examples/input/transactions-valid.csv
-```
-
-### Process a single file
-
-```bash
-bankops-automation process-file examples/input/transactions-valid.csv
-```
-
-### Process an entire directory
-
-```bash
-bankops-automation process-dir
-```
-
-### Dry run mode
-
-```bash
-bankops-automation process-dir --dry-run
-```
-
-## CLI Commands
-
-- `show-config`
-- `validate PATH`
-- `process-file PATH`
-- `process-dir`
-
-## Environment Variables
-
-Configuration is loaded from environment variables or `.env`:
-
-- `BANKOPS_INPUT_DIR`
-- `BANKOPS_OUTPUT_DIR`
-- `BANKOPS_ARCHIVE_DIR`
-- `BANKOPS_REJECT_DIR`
-- `BANKOPS_STATE_DB_PATH`
-- `BANKOPS_LOG_LEVEL`
-- `BANKOPS_HTTP_TIMEOUT`
-- `BANKOPS_MAX_RETRY_ATTEMPTS`
-- `BANKOPS_RETRY_WAIT_SECONDS`
-- `BANKOPS_TELEGRAM_BOT_TOKEN`
-- `BANKOPS_TELEGRAM_CHAT_ID`
-
-See [`.env.example`](./.env.example).
-
-## Processing Flow
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[Input CSV File] --> B[Checksum Check]
-    B -->|Duplicate| C[Skip and Report]
-    B -->|New File| D[CSV Schema Validation]
-    D -->|Invalid| E[Reject File + Error Report]
-    D -->|Valid| F[Build Summary Manifest]
-    F --> G[Archive File]
-    F --> H[Save SQLite State]
-    F --> I[Send Telegram Alert]
+    OP["Operator / Release Manager"] --> API["FastAPI Admin API"]
+    API --> DB["PostgreSQL / SQLite"]
+    API --> POLICY["Release Policy Checks"]
+    POLICY --> GITOPS["GitOps Manifest Generator"]
+    GITOPS --> ARGO["Argo CD / Kubernetes"]
+    POLICY --> ROLLBACK["Rollback Plan Generator"]
+    API --> AUDIT["Audit Trail"]
+    CLI["Typer CLI"] --> API
+    API --> TG["Telegram Alerts"]
 ```
 
-## Input Schema
+## Release flow
 
-Expected CSV columns:
+1. Register a release candidate from JSON or YAML.
+2. Validate metadata like version, change request, rollback version, and strategy.
+3. Promote to `sit`.
+4. Approve `uat` and `prod` when required.
+5. Generate Argo CD application manifests and rollback plans.
+6. Keep audit records for each approval and promotion.
 
-- `transaction_id`
-- `account_no`
-- `amount`
-- `currency`
-- `transaction_date`
-- `status`
+## API endpoints
 
-Accepted status values:
+- `GET /api/v1/health/live`
+- `GET /api/v1/health/ready`
+- `POST /api/v1/releases`
+- `POST /api/v1/releases/from-manifest`
+- `GET /api/v1/releases`
+- `GET /api/v1/releases/{release_id}`
+- `GET /api/v1/releases/{release_id}/audit`
+- `POST /api/v1/releases/{release_id}/approve`
+- `POST /api/v1/releases/{release_id}/promote`
+- `GET /metrics`
 
-- `SUCCESS`
-- `FAILED`
-- `PENDING`
+## CLI commands
 
-## Output Artifacts
+- `bankops-release-control create-release examples/release.yaml`
+- `bankops-release-control list-releases`
+- `bankops-release-control show-release RELEASE_ID`
+- `bankops-release-control approve RELEASE_ID uat qa.lead --notes "QA approved"`
+- `bankops-release-control promote RELEASE_ID sit platform.bot`
+- `bankops-release-control serve`
 
-For each processed or rejected file, the package writes a JSON manifest containing:
+## Quick start
 
-- source filename
-- checksum
-- row count
-- status counts
-- total amount
-- processing timestamp
-- archive/reject destination
-- validation errors when present
-
-## Quality Checks
+### 1. Local Python setup
 
 ```bash
-ruff check .
-mypy src
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -e '.[dev]'
+cp .env.example .env
 pytest
-python -m build
+uvicorn bankops_release_control_platform.api:app --reload
 ```
 
-## Docker
-
-Build the image:
+### 2. Docker Compose
 
 ```bash
-docker build -t bankops-automation:local .
+docker compose up --build
 ```
 
-Run the CLI:
+### 3. Example release creation
 
 ```bash
-docker run --rm bankops-automation:local bankops-automation show-config
+bankops-release-control create-release examples/release.yaml
 ```
 
-## Sources Used
+### 4. Example API call
 
-This repository layout and tool choices were guided by current official docs:
+```bash
+curl -X POST http://localhost:8000/api/v1/releases \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "application": "payment-gateway",
+    "version": "1.4.2",
+    "image_repository": "ghcr.io/trycalling/payment-gateway",
+    "image_tag": "1.4.2",
+    "git_commit": "a1b2c3d4",
+    "change_request": "CHG-2026-0425",
+    "risk_level": "medium",
+    "promotion_strategy": "rolling",
+    "release_notes": "Release candidate",
+    "rollback_version": "1.4.1",
+    "created_by": "sroytry",
+    "target_environments": ["sit", "uat", "prod"]
+  }'
+```
 
-- PyPA packaging guidance for `pyproject.toml` and package structure
-- Typer documentation for multi-command CLI apps
-- Pydantic Settings documentation for env-based config
-- HTTPX documentation for HTTP clients and timeouts
-- Tenacity documentation for retry handling
-- GitHub Actions docs for Python package build/test workflows
+## Generated artifacts
 
-## Next Improvements
+For each release, the platform writes structured files under `generated/releases/<application>/<version>/`:
 
-- add optional SFTP download support
-- add Excel input adapters
-- add Prometheus-friendly metrics output
-- add package publishing workflow for PyPI
+- `source-release.yaml`
+- `release-pack.yaml`
+- `<environment>/argocd-application.yaml`
+- `<environment>/rollback-plan.yaml`
 
+## Repository structure
+
+```text
+.
+|-- .github/workflows/ci.yml
+|-- Dockerfile
+|-- docker-compose.yml
+|-- alembic/
+|-- docs/
+|-- examples/
+|-- infra/kubernetes/
+|-- src/bankops_release_control_platform/
+|   |-- api.py
+|   |-- cli.py
+|   |-- config.py
+|   |-- db.py
+|   |-- logging_config.py
+|   |-- models.py
+|   |-- schemas.py
+|   `-- services/
+|       |-- gitops.py
+|       |-- notifications.py
+|       |-- policy.py
+|       `-- release_service.py
+`-- tests/
+```
+
+## What this demonstrates on a CV
+
+- DevOps-style release orchestration
+- GitOps and Kubernetes deployment thinking
+- approval and promotion workflow automation
+- rollback planning and audit visibility
+- Python backend API and CLI tooling
+- stronger alignment with platform engineering and junior DevOps roles
+
+## Next improvements
+
+- Jenkinsfile generator for the same release metadata
+- Role-based authentication for approval endpoints
+- Slack or Microsoft Teams release notifications
+- environment-specific policy packs and blackout windows

@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bankops-release-api
+  namespace: bankops-release
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bankops-release-api
+  template:
+    metadata:
+      labels:
+        app: bankops-release-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/trycalling/bankops-release-control-platform:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: bankops-release-config
+            - secretRef:
+                name: bankops-release-secret
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 8000
+          volumeMounts:
+            - name: generated-storage
+              mountPath: /app/generated
+      volumes:
+        - name: generated-storage
+          emptyDir: {}
