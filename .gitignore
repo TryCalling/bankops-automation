@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+*.sqlite3
+.env
+examples/output/*
+examples/archive/*
+examples/reject/*
